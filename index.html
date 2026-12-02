@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="組合計算機：排列組合、特殊數列、Eulerian 數、Stirling 數與物件分配數的網頁計算工具（課程專題）。">
+<link rel="icon" type="image/png" href="https://s9988766-creator.github.io/img/avatar.png">
+<title>Combinatorial Calculator | Bo-Wei Lai</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script defer src="vendor/katex/katex.min.js"></script>
+<style>
+/* Same retro beige computer-lab look as the personal site: parchment ground, burnt-orange accent, slate-indigo ink. */
+:root {
+  --bg:#ebe4d8; --bg-grid:rgba(75,79,134,.06); --panel:#f6f1e8; --panel-2:#efe7da; --line:#d8ccb8;
+  --fg:#33324d; --fg-dim:#67647c; --accent:#d2602a; --accent2:#4b4f86; --mint:#3c7a4c;
+  --accent-soft:rgba(210,96,42,.12); --accent2-soft:rgba(75,79,134,.1); --err:#b3361f;
+  --glow:0 0 0 1px rgba(210,96,42,.45),0 6px 16px rgba(51,50,77,.1);
+  --font-pixel:"Silkscreen","JetBrains Mono",ui-monospace,monospace;
+  --font-body:"Inter","Noto Sans TC",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  color-scheme: light;
+}
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; background-color:var(--bg);
+  background-image:linear-gradient(var(--bg-grid) 1px,transparent 1px),linear-gradient(90deg,var(--bg-grid) 1px,transparent 1px);
+  background-size:28px 28px; color:var(--fg); font-family:var(--font-body); font-size:1rem; line-height:1.65; }
+body::before { content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); z-index:10; background:var(--panel); }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; text-underline-offset:3px; }
+:focus-visible { outline:2px solid var(--accent2); outline-offset:2px; border-radius:4px; }
+
+.masthead { position:sticky; top:env(safe-area-inset-top,0px); z-index:5; background:color-mix(in srgb,var(--panel) 88%,transparent); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+.masthead-inner { max-width:1000px; margin:0 auto; padding-block:.7rem; padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px)); display:flex; align-items:center; gap:1.25rem; flex-wrap:wrap; }
+.brand { font-family:var(--font-pixel); font-size:1rem; letter-spacing:.04em; color:var(--fg); display:flex; align-items:center; gap:.5rem; }
+.brand .prompt { color:var(--accent2); }
+.cursor { display:inline-block; width:.55em; height:1em; background:var(--accent); vertical-align:-.12em; animation:blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity:0; } }
+.nav { display:flex; gap:.25rem; flex-wrap:wrap; margin-left:auto; }
+.nav a { font-family:var(--font-mono); font-size:.8125rem; color:var(--fg-dim); padding:.3rem .6rem; border-radius:6px; }
+.nav a:hover { color:var(--fg); background:var(--panel-2); text-decoration:none; }
+
+.page { max-width:1000px; margin:0 auto; padding-block:2rem 4rem; padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px)); display:grid; gap:2.2rem; min-width:0; }
+.crumb { font-family:var(--font-mono); font-size:.8rem; color:var(--fg-dim); }
+h1.title { margin:.2rem 0 .4rem; font-family:var(--font-pixel); font-weight:700; font-size:1.6rem; line-height:1.25; letter-spacing:.02em; color:var(--accent); text-wrap:balance; }
+.lede { max-width:65ch; margin:0; color:var(--fg-dim); }
+.lede strong { color:var(--fg); font-weight:600; }
+
+section { scroll-margin-top:5rem; min-width:0; }
+.sec-label { display:flex; align-items:center; gap:.75rem; margin:0 0 1rem; font-family:var(--font-pixel); font-size:1.05rem; font-weight:400; letter-spacing:.06em; color:var(--accent2); }
+.sec-label::before { content:"//"; color:var(--accent); }
+.sec-label::after { content:""; flex:1; height:1px; background:linear-gradient(90deg,var(--line),transparent); }
+.sec-label .f { font-family:var(--font-mono); font-size:.8rem; letter-spacing:0; color:var(--fg-dim); order:3; }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:1.1rem 1.2rem; min-width:0; }
+
+.row { display:flex; flex-wrap:wrap; gap:.8rem; align-items:flex-end; margin-bottom:.6rem; }
+label { display:flex; flex-direction:column; gap:.2rem; font-family:var(--font-mono); font-size:.74rem; color:var(--accent2); }
+input[type=number] { width:110px; padding:.4rem .6rem; font:500 1rem var(--font-mono); color:var(--fg); background:var(--bg); border:1px solid var(--line); border-radius:8px; }
+input[type=number].wide { width:220px; }
+input:focus { outline:2px solid var(--accent2); outline-offset:1px; }
+button { font-family:var(--font-mono); font-size:.8rem; padding:.45rem .9rem; border-radius:8px; cursor:pointer; background:var(--accent); color:#fff; border:1px solid var(--accent); }
+button:hover { box-shadow:var(--glow); }
+.err { min-height:1.3em; font-size:.85rem; color:var(--err); }
+
+table { border-collapse:collapse; width:100%; font-size:.9rem; }
+th,td { border-bottom:1px dashed var(--line); padding:.45rem .6rem; text-align:left; vertical-align:top; }
+th { font-family:var(--font-mono); font-size:.74rem; font-weight:500; color:var(--accent2); letter-spacing:.04em; border-bottom:1px solid var(--line); }
+td.num { font-family:var(--font-mono); font-size:.85rem; font-variant-numeric:tabular-nums; word-break:break-all; color:var(--fg); }
+tr.hit td { background:var(--accent-soft); }
+tfoot th { border-top:1px solid var(--line); border-bottom:0; }
+.scroll { overflow:auto; max-height:420px; }
+.res { margin:.3rem 0 .6rem; font-size:1.05rem; }
+.res b { color:var(--accent); margin-right:.3rem; }
+.mono { font-family:var(--font-mono); word-break:break-all; }
+/* LaTeX look: formulas via KaTeX (Computer Modern); computed numbers set in the same face */
+.tex .katex { font-size:1.08em; }
+td.num, .res .mono, .num { font-family:KaTeX_Main,"Latin Modern Roman","Times New Roman",serif; font-size:1.06em; }
+.res b { color:var(--accent); margin-right:.3rem; }
+.mono { font-family:var(--font-mono); word-break:break-all; }
+/* paper convention: variables italic, digits / operators / parentheses upright */
+.m { font-family:"Times New Roman",Times,"Noto Serif TC",serif; font-style:normal; font-size:1.12em; letter-spacing:.01em; }
+.m i.v { font-style:italic; }
+.m sub, .m sup { font-size:.72em; line-height:0; }
+.res b { font-weight:400; font-size:1.1em; }
+.res .mono { font-size:1.25em; }
+.note { margin:.7rem 0 0; font-size:.82rem; color:var(--fg-dim); max-width:75ch; }
+
+footer { border-top:1px solid var(--line); padding-top:1.2rem; font-family:var(--font-mono); font-size:.75rem; color:var(--fg-dim); display:flex; justify-content:space-between; flex-wrap:wrap; gap:.5rem; }
+@media (max-width:640px) { .nav { margin-left:0; width:100%; } h1.title { font-size:1.3rem; } input[type=number].wide { width:100%; } }
+@media (prefers-reduced-motion:reduce) { .cursor { animation:none; } html { scroll-behavior:auto; } }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="brand" href="https://s9988766-creator.github.io/"><span class="prompt">&gt;</span> bowei.lai<span class="cursor" aria-hidden="true"></span></a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#s1">P / C</a><a href="#s2">Sequences</a><a href="#s3">Eulerian</a><a href="#s4">Stirling</a><a href="#s5">Distributions</a>
+    </nav>
+  </div>
+</header>
+
+<div class="page">
+  <div>
+    <div class="crumb"><a href="https://s9988766-creator.github.io/">Home</a> / course projects</div>
+    <h1 class="title">Combinatorial Calculator</h1>
+    <p class="lede">課程專題：<strong>組合計算機</strong>。輸入整數即可計算排列組合、特殊數列、Eulerian 數、第二類 Stirling 數，以及 m 個物件分配到 n 個容器的 8 種情況。全部使用 BigInt，結果為精確整數，沒有浮點誤差。</p>
+  </div>
+
+  <section id="s1">
+    <h2 class="sec-label">permutations &amp; combinations</h2>
+    <div class="card">
+      <div class="row">
+        <label>n (≥ 0)<input id="n1" type="number" min="0" step="1" value="7"></label>
+        <label>r (r ≥ 0；P、C 需 r ≤ n)<input id="r1" type="number" min="0" step="1" value="3" class="wide"></label>
+        <button id="go1">Compute All</button>
+      </div>
+      <div class="err" id="err1"></div>
+      <div class="scroll"><table>
+        <thead><tr><th>公式</th><th>有序</th><th>可重複</th><th>說明</th><th>結果</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tex" data-t="P(n,r)"></span></td><td>是</td><td>否</td><td>自 n 個相異物取 r 個的排列</td><td class="num" id="o_perm"></td></tr>
+          <tr><td><span class="tex" data-t="C(n,r)"></span></td><td>否</td><td>否</td><td>自 n 個相異物取 r 個的組合</td><td class="num" id="o_comb"></td></tr>
+          <tr><td><span class="tex" data-t="n^{r}"></span></td><td>是</td><td>是</td><td>自 n 個相異物取 r 個的可重複排列</td><td class="num" id="o_arr"></td></tr>
+          <tr><td><span class="tex" data-t="\binom{r+n-1}{r}"></span></td><td>否</td><td>是</td><td>自 n 個相異物取 r 個的可重複組合</td><td class="num" id="o_sel"></td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">約定：<span class="tex" data-t="0^{0}=1"></span>；<span class="tex" data-t="n=0"></span> 且 <span class="tex" data-t="r>0"></span> 時 <span class="tex" data-t="\binom{r-1}{r}=0"></span>。</p>
+    </div>
+  </section>
+
+  <section id="s2">
+    <h2 class="sec-label">sequences</h2>
+    <div class="card">
+      <div class="row">
+        <label>n (≥ 1)<input id="n2" type="number" min="1" step="1" value="10"></label>
+        <button id="go2">Compute</button>
+      </div>
+      <div class="err" id="err2"></div>
+      <div class="scroll"><table id="t2"></table></div>
+      <p class="note">索引自 1 起：Catalan <span class="tex" data-t="C_k=\binom{2k}{k}/(k+1)"></span>；三角形數 <span class="tex" data-t="T_k=k(k+1)/2"></span>；調和數 <span class="tex" data-t="H_k=1+\tfrac12+\cdots+\tfrac1k"></span>（附精確分數）；Fibonacci <span class="tex" data-t="F_1=F_2=1"></span>；Lucas <span class="tex" data-t="L_1=1,\ L_2=3"></span>。上限 <span class="tex" data-t="n\le 1000"></span>。</p>
+    </div>
+  </section>
+
+  <section id="s3">
+    <h2 class="sec-label">eulerian numbers</h2>
+    <div class="card">
+      <div class="row">
+        <label>m (≥ 1)<input id="m3" type="number" min="1" step="1" value="6"></label>
+        <label>k (0 ≤ k ≤ m−1)<input id="k3" type="number" min="0" step="1" value="2"></label>
+        <button id="go3">Compute</button>
+      </div>
+      <div class="err" id="err3"></div>
+      <div class="res"><b id="l3"></b><span class="mono" id="o3"></span></div>
+      <div class="scroll"><table id="t3"></table></div>
+      <p class="note"><span class="tex" data-t="a(m,k)"></span> = <span class="tex" data-t="m"></span> 的排列中恰有 <span class="tex" data-t="k"></span> 個上升的個數；<span class="tex" data-t="a(m,k)=(k+1)\,a(m-1,k)+(m-k)\,a(m-1,k-1)"></span>。上限 <span class="tex" data-t="m\le 500"></span>。</p>
+    </div>
+  </section>
+
+  <section id="s4">
+    <h2 class="sec-label">stirling numbers (2nd kind)</h2>
+    <div class="card">
+      <div class="row">
+        <label>m (≥ 1)<input id="m4" type="number" min="1" step="1" value="8"></label>
+        <label>n (1 ≤ n ≤ m)<input id="n4" type="number" min="1" step="1" value="4"></label>
+        <button id="go4">Compute</button>
+      </div>
+      <div class="err" id="err4"></div>
+      <div class="res"><b id="l4"></b><span class="mono" id="o4"></span></div>
+      <div class="scroll"><table id="t4"></table></div>
+      <p class="note"><span class="tex" data-t="S(m,n)=n\,S(m-1,n)+S(m-1,n-1)"></span>：將 <span class="tex" data-t="m"></span> 個相異物分成 <span class="tex" data-t="n"></span> 個非空、無序組的方法數。列出 <span class="tex" data-t="S(m,1),\ldots,S(m,n)"></span>。上限 <span class="tex" data-t="m\le 500"></span>。</p>
+    </div>
+  </section>
+
+  <section id="s5">
+    <h2 class="sec-label">distributions <span class="f">bonus</span></h2>
+    <div class="card">
+      <div class="row">
+        <label>m 物件數 (≥ 1)<input id="m5" type="number" min="1" step="1" value="6"></label>
+        <label>n 容器數 (≥ 1)<input id="n5" type="number" min="1" step="1" value="3"></label>
+        <button id="go5">Compute All</button>
+      </div>
+      <div class="err" id="err5"></div>
+      <div class="scroll"><table id="t5"></table></div>
+      <p class="note"><span class="tex" data-t="p(m,n)"></span> = 整數 <span class="tex" data-t="m"></span> 恰好拆成 <span class="tex" data-t="n"></span> 個正整數之和（不計順序）的方法數，<span class="tex" data-t="p(m,n)=p(m-1,n-1)+p(m-n,n)"></span>。<span class="tex" data-t="n>m"></span> 時，要求容器非空的各列結果為 0。上限 <span class="tex" data-t="m,n\le 500"></span>。</p>
+    </div>
+  </section>
+
+  <footer>
+    <span>© Bo-Wei Lai · Course project</span>
+    <a href="https://s9988766-creator.github.io/">← back to homepage</a>
+  </footer>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+/* ---------- BigInt 基本運算 ---------- */
+function perm(n, r) { // P(n,r), 0<=r<=n
+  let p = 1n;
+  for (let i = 0n; i < r; i++) p *= (n - i);
+  return p;
+}
+function comb(n, r) { // C(n,r), 0<=r<=n；逐步相乘保證整除
+  if (r < 0n || r > n) return 0n;
+  if (r > n - r) r = n - r;
+  let c = 1n;
+  for (let i = 1n; i <= r; i++) c = c * (n - r + i) / i;
+  return c;
+}
+function gcd(a, b) { while (b) { [a, b] = [b, a % b]; } return a; }
+
+/* 讀取非負整數；失敗回傳 null 並顯示錯誤 */
+function readInt(id, errId, name, min, max) {
+  const raw = $(id).value.trim();
+  if (!/^\d+$/.test(raw)) { $(errId).textContent = name + " 必須為非負整數"; $(id).focus(); return null; }
+  const v = BigInt(raw);
+  if (v < BigInt(min)) { $(errId).textContent = name + " 必須 ≥ " + min; $(id).focus(); return null; }
+  if (max !== undefined && v > BigInt(max)) { $(errId).textContent = name + " 必須 ≤ " + max; $(id).focus(); return null; }
+  return v;
+}
+
+/* ---------- (1) ---------- */
+function compute1() {
+  $("err1").textContent = "";
+  for (const id of ["o_perm","o_comb","o_arr","o_sel"]) $(id).textContent = "";
+  const n = readInt("n1", "err1", "n", 0, 100000); if (n === null) return;
+  const r = readInt("r1", "err1", "r", 0, 100000); if (r === null) return;
+  if (r > n) {
+    $("o_perm").textContent = "0（r > n）";
+    $("o_comb").textContent = "0（r > n）";
+    $("err1").textContent = "提示：r > n，P(n,r) 與 C(n,r) 為 0；n^r 與 C(r+n−1,r) 仍可計算。";
+  } else {
+    $("o_perm").textContent = perm(n, r).toString();
+    $("o_comb").textContent = comb(n, r).toString();
+  }
+  if (n ** r > 0n && (r * BigInt(n.toString(2).length)) > 400000n) {
+    $("o_arr").textContent = "結果過大，略過";
+  } else {
+    $("o_arr").textContent = (n ** r).toString();
+  }
+  $("o_sel").textContent = (n === 0n ? (r === 0n ? 1n : 0n) : comb(r + n - 1n, r)).toString();
+}
+
+/* ---------- (2) ---------- */
+function compute2() {
+  $("err2").textContent = "";
+  const n = readInt("n2", "err2", "n", 1, 1000); if (n === null) return;
+  const N = Number(n);
+  const rows = [];
+  let hn = 0n, hd = 1n;           // 調和數分數
+  let f1 = 1n, f2 = 1n;           // F_k, F_{k+1}
+  let l1 = 1n, l2 = 3n;           // L_k, L_{k+1}
+  for (let k = 1; k <= N; k++) {
+    const K = BigInt(k);
+    const cat = comb(2n * K, K) / (K + 1n);
+    const tri = K * (K + 1n) / 2n;
+    hn = hn * K + hd; hd = hd * K;
+    const g = gcd(hn, hd); hn /= g; hd /= g;
+    rows.push({ k, cat, tri, h: hn + "/" + hd, hdec: fracToDec(hn, hd, 12), fib: f1, luc: l1 });
+    [f1, f2] = [f2, f1 + f2];
+    [l1, l2] = [l2, l1 + l2];
+  }
+  let html = "<thead><tr><th><span class=\"tex\" data-t=\"k\"></span></th><th>Catalan</th><th>三角形數</th><th>調和數 <span class=\"tex\" data-t=\"H_k\"></span>（分數）</th><th><span class=\"tex\" data-t=\"H_k\"></span>（小數）</th><th>Fibonacci</th><th>Lucas</th></tr></thead><tbody>";
+  for (const x of rows) {
+    html += `<tr><td>${x.k}</td><td class="num">${x.cat}</td><td class="num">${x.tri}</td><td class="num">${x.h}</td><td class="num">${x.hdec}</td><td class="num">${x.fib}</td><td class="num">${x.luc}</td></tr>`;
+  }
+  $("t2").innerHTML = html + "</tbody>";
+}
+function fracToDec(a, b, digits) {
+  const ip = a / b; let rem = a % b; let s = ip.toString() + ".";
+  for (let i = 0; i < digits; i++) { rem *= 10n; s += (rem / b).toString(); rem %= b; }
+  return s;
+}
+
+/* ---------- (3) Eulerian ---------- */
+function eulerRow(m) { // 回傳 a(m,0..m-1)
+  let row = [1n]; // m = 1
+  for (let i = 2n; i <= m; i++) {
+    const next = [];
+    for (let k = 0n; k < i; k++) {
+      const a = k < BigInt(row.length) ? row[Number(k)] : 0n;
+      const b = k >= 1n ? row[Number(k - 1n)] : 0n;
+      next.push((k + 1n) * a + (i - k) * b);
+    }
+    row = next;
+  }
+  return row;
+}
+function compute3() {
+  $("err3").textContent = ""; $("o3").textContent = ""; $("l3").textContent = ""; $("t3").innerHTML = "";
+  const m = readInt("m3", "err3", "m", 1, 500); if (m === null) return;
+  const k = readInt("k3", "err3", "k", 0, 500); if (k === null) return;
+  if (k > m - 1n) { $("err3").textContent = "k 必須滿足 0 ≤ k ≤ m−1"; $("k3").focus(); return; }
+  const row = eulerRow(m);
+  $("l3").innerHTML = `<span class="tex" data-t="a(${m},${k})="></span>`;
+  $("o3").textContent = row[Number(k)].toString();
+  let h = "<thead><tr><th><span class=\"tex\" data-t=\"k\"></span></th><th><span class=\"tex\" data-t=\"a(" + m + ",k)\"></span></th></tr></thead><tbody>";
+  row.forEach((v, i) => { h += `<tr${BigInt(i) === k ? ' class="hit"' : ""}><td>${i}</td><td class="num">${v}</td></tr>`; });
+  const sum = row.reduce((s, v) => s + v, 0n);
+  $("t3").innerHTML = h + `</tbody><tfoot><tr><th>總和</th><th class="num">${sum}（= ${m}!）</th></tr></tfoot>`;
+}
+
+/* ---------- (4) Stirling 2nd kind ---------- */
+function stirlingRow(m) { // 回傳 S(m,0..m)
+  let row = [1n]; // m = 0: S(0,0)=1
+  for (let i = 1n; i <= m; i++) {
+    const next = [0n];
+    for (let j = 1n; j <= i; j++) {
+      const a = j < BigInt(row.length) ? row[Number(j)] : 0n;
+      next.push(j * a + row[Number(j - 1n)]);
+    }
+    row = next;
+  }
+  return row;
+}
+function compute4() {
+  $("err4").textContent = ""; $("o4").textContent = ""; $("l4").textContent = ""; $("t4").innerHTML = "";
+  const m = readInt("m4", "err4", "m", 1, 500); if (m === null) return;
+  const n = readInt("n4", "err4", "n", 1, 500); if (n === null) return;
+  if (n > m) { $("err4").textContent = "n 必須滿足 1 ≤ n ≤ m"; $("n4").focus(); return; }
+  const row = stirlingRow(m);
+  $("l4").innerHTML = `<span class="tex" data-t="S(${m},${n})="></span>`;
+  $("o4").textContent = row[Number(n)].toString();
+  let h = "<thead><tr><th><span class=\"tex\" data-t=\"j\"></span></th><th><span class=\"tex\" data-t=\"S(" + m + ",j)\"></span></th></tr></thead><tbody>";
+  for (let j = 1; j <= Number(n); j++) h += `<tr${BigInt(j) === n ? ' class="hit"' : ""}><td>${j}</td><td class="num">${row[j]}</td></tr>`;
+  $("t4").innerHTML = h + "</tbody>";
+}
+
+/* ---------- (5) Distributions ---------- */
+function partTable(m) { // P[i][j] = p(i,j)：i 恰拆成 j 個正整數
+  const P = [];
+  for (let i = 0; i <= m; i++) P.push(new Array(m + 1).fill(0n));
+  P[0][0] = 1n;
+  for (let i = 1; i <= m; i++)
+    for (let j = 1; j <= i; j++)
+      P[i][j] = P[i - 1][j - 1] + (i - j >= j ? P[i - j][j] : 0n);
+  return P;
+}
+function compute5() {
+  $("err5").textContent = ""; $("t5").innerHTML = "";
+  const mB = readInt("m5", "err5", "m", 1, 500); if (mB === null) return;
+  const nB = readInt("n5", "err5", "n", 1, 500); if (nB === null) return;
+  const m = Number(mB), n = Number(nB);
+  const S = stirlingRow(mB);                 // S(m,0..m)
+  const Sm = j => (j <= m ? S[j] : 0n);
+  const P = partTable(m);
+  const pm = j => (j <= m ? P[m][j] : 0n);
+  let sumS = 0n, sumP = 0n;
+  for (let j = 1; j <= n; j++) { sumS += Sm(j); sumP += pm(j); }
+  let fact = 1n; for (let i = 2n; i <= nB; i++) fact *= i;
+  const rows = [
+    ["是","是","是","n^{m}", (nB ** mB).toString(), "m 個相異物放入 n 個相異容器，容器可空"],
+    ["是","是","否","n!\\,S(m,n)", (fact * Sm(n)).toString(), "m 個相異物映成（onto）n 個相異容器，容器皆非空"],
+    ["是","否","是","S(m,1)+\\cdots+S(m,n)", sumS.toString(), "m 個相異物放入至多 n 個相同容器"],
+    ["是","否","否","S(m,n)", Sm(n).toString(), "m 個相異物放入 n 個相同容器，皆非空"],
+    ["否","是","是","\\binom{m+n-1}{m}", comb(mB + nB - 1n, mB).toString(), "m 個相同物放入 n 個相異容器，容器可空"],
+    ["否","是","否","\\binom{m-1}{m-n}", (n <= m ? comb(mB - 1n, mB - nB) : 0n).toString(), "m 個相同物放入 n 個相異容器，皆非空"],
+    ["否","否","是", n === m ? "p(m)" : "p(m,1)+\\cdots+p(m,n)", sumP.toString(), "整數 m 拆成至多 n 個加數（n = m 時即 p(m)）"],
+    ["否","否","否","p(m,n)", pm(n).toString(), "整數 m 恰好拆成 n 個加數"],
+  ];
+  let h = "<thead><tr><th>相異物件 (m)</th><th>相異容器 (n)</th><th>容器可空</th><th>公式</th><th>結果</th><th>說明</th></tr></thead><tbody>";
+  for (const r of rows) h += `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td><span class="tex" data-t="${r[3]}"></span></td><td class="num">${r[4]}</td><td>${r[5]}</td></tr>`;
+  $("t5").innerHTML = h + "</tbody>";
+}
+
+/* ---------- LaTeX 排版（KaTeX） ---------- */
+function renderTex() {
+  if (!window.katex) { // 函式庫未載入時，先顯示原始 TeX 字串
+    document.querySelectorAll(".tex:not([data-r])").forEach(el => { if (!el.textContent) el.textContent = el.dataset.t; });
+    return;
+  }
+  document.querySelectorAll(".tex:not([data-r])").forEach(el => {
+    katex.render(el.dataset.t, el, { throwOnError: false });
+    el.dataset.r = "1";
+  });
+}
+for (const n of ["compute1","compute2","compute3","compute4","compute5"]) {
+  const f = window[n]; window[n] = function () { f(); renderTex(); };
+}
+window.addEventListener("load", renderTex);
+
+/* ---------- 事件 ---------- */
+$("go1").onclick = () => compute1(); $("go2").onclick = () => compute2();
+$("go3").onclick = () => compute3(); $("go4").onclick = () => compute4(); $("go5").onclick = () => compute5();
+for (const [ids, fn] of [[["n1","r1"],()=>compute1()],[["n2"],()=>compute2()],[["m3","k3"],()=>compute3()],[["m4","n4"],()=>compute4()],[["m5","n5"],()=>compute5()]])
+  for (const id of ids) $(id).addEventListener("keydown", e => { if (e.key === "Enter") fn(); });
+compute1(); compute2(); compute3(); compute4(); compute5(); renderTex();
+</script>
+</body>
+</html>
